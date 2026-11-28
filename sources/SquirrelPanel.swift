@@ -48,6 +48,7 @@ final class SquirrelPanel: NSPanel {
     contentView.addSubview(back)
     contentView.addSubview(view)
     contentView.addSubview(view.textView)
+    contentView.addSubview(candidateSticker)
     self.contentView = contentView
   }
 
@@ -336,6 +337,13 @@ private extension SquirrelPanel {
     }
   }
 
+  private let candidateSticker: NSImageView = {
+    let imageView = NSImageView(frame: .zero)
+    imageView.imageScaling = .scaleProportionallyUpOrDown
+    imageView.isHidden = true
+    return imageView
+  }()
+
   func maxTextWidth() -> CGFloat {
     let theme = view.currentTheme
     let font: NSFont = theme.font
@@ -362,7 +370,13 @@ private extension SquirrelPanel {
 
     view.textView.textContainerInset = theme.edgeInset
 
-    var textWidth = maxTextWidth()
+    let stickerURL = FileManager.default.homeDirectoryForCurrentUser
+      .appendingPathComponent("Library/Rime/candidate-sticker.png")
+    let stickerImage = !vertical && view.hilightedIndex >= 0 && !view.candidateRanges.isEmpty
+      ? NSImage(contentsOf: stickerURL) : nil
+    let stickerWidth: CGFloat = stickerImage == nil ? 0 : 44
+
+    var textWidth = max(1, maxTextWidth() - stickerWidth)
     // Measure natural text height before constraining the panel.
     view.textContainer.size = NSSize(width: textWidth, height: .greatestFiniteMagnitude)
 
@@ -381,7 +395,7 @@ private extension SquirrelPanel {
       naturalPanelSize.width = contentRect.height + theme.edgeInset.height * 2
       naturalPanelSize.height = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset
     } else {
-      naturalPanelSize.width = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset
+      naturalPanelSize.width = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset + stickerWidth
       naturalPanelSize.height = contentRect.height + theme.edgeInset.height * 2
     }
 
@@ -415,7 +429,7 @@ private extension SquirrelPanel {
           naturalPanelSize.width = contentRect.height + theme.edgeInset.height * 2
           naturalPanelSize.height = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset
         } else {
-          naturalPanelSize.width = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset
+          naturalPanelSize.width = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset + stickerWidth
           naturalPanelSize.height = contentRect.height + theme.edgeInset.height * 2
         }
       }
@@ -446,7 +460,7 @@ private extension SquirrelPanel {
           if vertical {
             naturalPanelSize.height = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset
           } else {
-            naturalPanelSize.width = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset
+            naturalPanelSize.width = contentRect.width + theme.edgeInset.width * 2 + theme.pagingOffset + stickerWidth
           }
         }
       }
@@ -500,9 +514,19 @@ private extension SquirrelPanel {
     view.frame = subviewFrame
 
     var textFrame = subviewFrame
-    textFrame.size.width -= theme.pagingOffset
+    textFrame.size.width = max(0, textFrame.size.width - theme.pagingOffset - stickerWidth)
     textFrame.origin.x += theme.pagingOffset
     view.textView.frame = textFrame
+
+    candidateSticker.image = stickerImage
+    candidateSticker.isHidden = stickerImage == nil
+    let stickerSize = min(36, max(0, subviewFrame.height - 6))
+    candidateSticker.frame = NSRect(
+      x: subviewFrame.maxX - (stickerWidth + stickerSize) / 2,
+      y: subviewFrame.midY - stickerSize / 2,
+      width: stickerSize,
+      height: stickerSize
+    )
 
     if theme.translucency {
       var backFrame = subviewFrame
