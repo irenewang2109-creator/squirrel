@@ -353,6 +353,7 @@ private extension SquirrelView {
     let outlineRect = background.insetBy(dx: 2, dy: 2)
     let outline = shapeFromPath(path: CGPath(roundedRect: outlineRect, cornerWidth: 8, cornerHeight: 8, transform: nil))
     outline.strokeColor = NSColor(srgbRed: 0.67, green: 0.43, blue: 0.24, alpha: 0.58).cgColor
+    outline.fillColor = nil
     outline.lineWidth = 0.8
     outline.lineDashPattern = [3, 2]
     panel.addSublayer(outline)
