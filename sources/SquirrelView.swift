@@ -279,6 +279,9 @@ final class SquirrelView: NSView {
       }
       panelLayer.addSublayer(layer)
     }
+    if theme.linear, !theme.vertical, let highlight = highlightedPath {
+      addStorybookDecoration(to: panelLayer, background: backgroundRect, highlight: highlight.boundingBoxOfPath)
+    }
     panelLayer.setAffineTransform(CGAffineTransform(translationX: theme.pagingOffset, y: 0))
     let panelPath = CGMutablePath()
     panelPath.addPath(backgroundPath!, transform: panelLayer.affineTransform().scaledBy(x: 1, y: -1).translatedBy(x: 0, y: -self.bounds.height))
@@ -342,6 +345,39 @@ final class SquirrelView: NSView {
 }
 
 private extension SquirrelView {
+  func addStorybookDecoration(to panel: CAShapeLayer, background: CGRect, highlight: CGRect) {
+    let sticker = FileManager.default.homeDirectoryForCurrentUser
+      .appendingPathComponent("Library/Rime/candidate-sticker.png")
+    guard FileManager.default.fileExists(atPath: sticker.path), background.width > 24, background.height > 16 else { return }
+
+    let outlineRect = background.insetBy(dx: 2, dy: 2)
+    let outline = shapeFromPath(path: CGPath(roundedRect: outlineRect, cornerWidth: 8, cornerHeight: 8, transform: nil))
+    outline.strokeColor = NSColor(srgbRed: 0.67, green: 0.43, blue: 0.24, alpha: 0.58).cgColor
+    outline.lineWidth = 0.8
+    outline.lineDashPattern = [3, 2]
+    panel.addSublayer(outline)
+
+    let center = CGPoint(x: min(max(highlight.midX, background.minX + 10), background.maxX - 10),
+                         y: background.minY + 3.5)
+    let star = CGMutablePath()
+    for index in 0..<10 {
+      let angle = Double(index) * .pi / 5 - .pi / 2
+      let radius = index.isMultiple(of: 2) ? 3.3 : 1.45
+      let point = CGPoint(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius)
+      if index == 0 {
+        star.move(to: point)
+      } else {
+        star.addLine(to: point)
+      }
+    }
+    star.closeSubpath()
+    let marker = shapeFromPath(path: star)
+    marker.fillColor = NSColor(srgbRed: 0.94, green: 0.65, blue: 0.20, alpha: 1).cgColor
+    marker.strokeColor = NSColor(srgbRed: 0.56, green: 0.32, blue: 0.12, alpha: 1).cgColor
+    marker.lineWidth = 0.6
+    panel.addSublayer(marker)
+  }
+
   // Soften corner radius when adjacent points are very close.
   func sign(_ number: NSPoint) -> NSPoint {
     if number.length >= 2 {
