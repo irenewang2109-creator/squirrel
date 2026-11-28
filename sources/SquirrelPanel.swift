@@ -8,6 +8,13 @@
 import AppKit
 
 final class SquirrelPanel: NSPanel {
+  private let candidateSticker: NSImageView = {
+    let imageView = NSImageView(frame: .zero)
+    imageView.imageScaling = .scaleProportionallyUpOrDown
+    imageView.isHidden = true
+    return imageView
+  }()
+
   private let view: SquirrelView
   private let back: NSView
   var inputController: SquirrelInputController?
@@ -336,13 +343,6 @@ private extension SquirrelPanel {
       break
     }
   }
-
-  private let candidateSticker: NSImageView = {
-    let imageView = NSImageView(frame: .zero)
-    imageView.imageScaling = .scaleProportionallyUpOrDown
-    imageView.isHidden = true
-    return imageView
-  }()
 
   func maxTextWidth() -> CGFloat {
     let theme = view.currentTheme
